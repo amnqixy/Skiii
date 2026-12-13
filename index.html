@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#091d2d" />
+  <meta name="description" content="SNOWLINE: WILD DESCENT — a cinematic alpine freeride skiing game." />
+  <title>SNOWLINE — WILD DESCENT</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f2fbff;
+      --muted: #bad0dc;
+      --ice: #a8e5ff;
+      --glass: rgba(7, 23, 37, .58);
+      --line: rgba(230, 247, 255, .2);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #091d2d; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); }
+    body { overscroll-behavior: none; }
+    button { color: inherit; font: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+    button:focus-visible { outline: 2px solid #c7f0ff; outline-offset: 3px; }
+    #game { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(#76a9c5, #e8f5fb 56%, #d9e8ef); }
+    #game canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 45%, rgba(4, 20, 33, .28) 100%), linear-gradient(180deg, rgba(4,18,30,.24), transparent 24%, transparent 72%, rgba(4,17,29,.25)); z-index: 2; }
+    .screen { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: max(22px, var(--safe-top)) 18px max(22px, var(--safe-bottom)); overflow-y: auto; background: linear-gradient(180deg, rgba(4,19,31,.25), rgba(4,19,31,.56)); backdrop-filter: blur(7px); }
+    .panel { width: min(100%, 510px); max-height: 100%; overflow-y: auto; border: 1px solid rgba(231,248,255,.2); border-radius: 28px; padding: clamp(22px, 5vw, 34px); background: linear-gradient(145deg, rgba(12,39,58,.9), rgba(8,24,39,.88)); box-shadow: 0 24px 90px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.08); }
+    .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .38em; color: #a8dff6; text-transform: uppercase; }
+    .brand { margin: 10px 0 0; font-size: clamp(46px, 12vw, 76px); font-weight: 1000; letter-spacing: -.09em; line-height: .92; text-shadow: 0 4px 32px rgba(93,193,240,.35); }
+    .subtitle { margin: 11px 0 0; color: #d7f1fc; letter-spacing: .42em; font-size: 11px; font-weight: 800; }
+    .intro { color: var(--muted); font-size: 13px; line-height: 1.75; margin: 22px auto 20px; max-width: 360px; }
+    .button-primary, .button-secondary, .button-quiet { width: 100%; border-radius: 14px; min-height: 51px; font-weight: 900; letter-spacing: .08em; transition: transform .15s ease, filter .15s ease, background .15s ease; }
+    .button-primary { background: linear-gradient(110deg, #effcff, #94dfff); color: #082338; box-shadow: 0 8px 26px rgba(91,194,244,.22); }
+    .button-secondary { margin-top: 9px; background: rgba(212,241,255,.12); border: 1px solid rgba(225,247,255,.22); color: #effaff; }
+    .button-quiet { margin-top: 8px; min-height: 43px; background: transparent; color: #b8d4e3; font-size: 12px; }
+    button:active { transform: scale(.985); filter: brightness(1.08); }
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 20px 0 17px; }
+    .feature { border: 1px solid rgba(226,246,255,.15); border-radius: 13px; padding: 11px 7px; background: rgba(233,248,255,.065); text-align: center; }
+    .feature b { display: block; font-size: 11px; margin-bottom: 4px; }
+    .feature span { display: block; font-size: 10px; color: #b4cfdd; }
+    .course-card { display: flex; align-items: center; gap: 13px; padding: 13px; margin: 13px 0 17px; border-radius: 16px; border: 1px solid rgba(230,247,255,.18); background: rgba(225,244,255,.075); text-align: left; }
+    .course-art { flex: 0 0 72px; height: 58px; border-radius: 10px; background: linear-gradient(145deg,#9cc8db,#edf8fc 54%,#537e94); position: relative; overflow: hidden; }
+    .course-art:before, .course-art:after { content:""; position:absolute; bottom:-8px; width:0; height:0; border-left:46px solid transparent; border-right:46px solid transparent; border-bottom:70px solid rgba(65,105,128,.7); transform:translateX(-15px); }
+    .course-art:after { border-left-width:31px; border-right-width:31px; border-bottom-width:49px; border-bottom-color:rgba(246,252,255,.95); transform:translate(26px,2px); }
+    .course-meta { min-width: 0; flex: 1; }
+    .course-meta b { display:block; font-size:13px; letter-spacing:.04em; }
+    .course-meta span { display:block; margin-top:4px; color:#b9d2df; font-size:10px; line-height:1.45; }
+    .course-arrow { color: #bdeaff; font-size: 22px; }
+    .small-note { color: #91b1c2; font-size: 10px; line-height: 1.6; margin-top: 13px; }
+    .hidden { display: none !important; }
+    /* HUD */
+    #hud { position:absolute; inset:0; z-index:5; pointer-events:none; padding: max(13px,var(--safe-top)) 14px max(15px,var(--safe-bottom)); }
+    .hud-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .hud-logo { padding:10px 12px; border-radius:13px; background:var(--glass); border:1px solid var(--line); backdrop-filter:blur(12px); font-size:10px; font-weight:1000; letter-spacing:.15em; }
+    .hud-logo span { color:#a8e5ff; }
+    .hud-stats { display:flex; gap:6px; }
+    .stat { min-width:68px; padding:7px 9px 8px; text-align:right; background:var(--glass); border:1px solid var(--line); border-radius:13px; backdrop-filter:blur(12px); }
+    .stat label { display:block; font-size:8px; letter-spacing:.18em; color:#b4d0df; font-weight:800; }
+    .stat strong { display:block; font-size:18px; line-height:1.3; font-variant-numeric:tabular-nums; }
+    .stat small { font-size:8px; color:#bed9e6; }
+    .hud-left { position:absolute; top:88px; left:15px; padding:9px 11px; border-radius:12px; background:rgba(7,23,37,.48); border:1px solid rgba(230,247,255,.15); }
+    #courseName { font-size:9px; letter-spacing:.17em; color:#cceaf7; font-weight:900; }
+    #hearts { font-size:15px; letter-spacing:.14em; margin-top:5px; color:#f4fbff; }
+    .hud-action { pointer-events:auto; position:absolute; top:88px; right:15px; width:42px; height:42px; border-radius:13px; background:var(--glass); border:1px solid var(--line); font-size:17px; backdrop-filter:blur(12px); }
+    .progress-wrap { position:absolute; top:145px; left:15px; right:15px; height:3px; background:rgba(255,255,255,.2); border-radius:4px; overflow:hidden; }
+    #progress { height:100%; width:0%; background:#d8f6ff; box-shadow:0 0 10px #a8e5ff; }
+    #message { position:absolute; top:34%; left:0; right:0; text-align:center; font-size:clamp(22px,6vw,34px); font-weight:1000; letter-spacing:.14em; text-shadow:0 3px 25px #174e6a; opacity:0; transition:opacity .18s; }
+    .controls { position:absolute; left:0; right:0; bottom:max(17px,var(--safe-bottom)); display:flex; justify-content:space-between; align-items:end; padding:0 17px; pointer-events:none; }
+    .steer-btn { pointer-events:auto; width:68px; height:68px; border-radius:50%; background:rgba(7,28,44,.33); border:1px solid rgba(239,251,255,.48); color:#f4fcff; font-size:31px; font-weight:300; backdrop-filter:blur(9px); box-shadow:0 5px 20px rgba(0,0,0,.12); }
+    .steer-btn:active, .steer-btn.pressed { background:rgba(170,226,249,.42); }
+    #controlHint { position:absolute; bottom:max(27px,var(--safe-bottom)); left:50%; transform:translateX(-50%); white-space:nowrap; color:#e9f8ff; font-size:10px; letter-spacing:.04em; padding:8px 12px; background:rgba(6,23,37,.42); border:1px solid rgba(238,250,255,.16); border-radius:20px; transition:opacity .3s; }
+    .modal-card { width:min(100%,360px); text-align:center; border-radius:24px; border:1px solid rgba(230,247,255,.2); padding:26px; background:rgba(10,34,52,.95); box-shadow:0 20px 70px #0006; }
+    .modal-card h2 { font-size:35px; letter-spacing:-.04em; margin:4px 0 18px; }
+    .result-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:18px 0 22px; }
+    .result-stat { background:rgba(230,247,255,.08); border:1px solid rgba(230,247,255,.1); border-radius:13px; padding:12px 8px; }
+    .result-stat label { display:block; color:#aac9d9; font-size:8px; letter-spacing:.16em; }
+    .result-stat strong { display:block; margin-top:4px; font-size:23px; font-variant-numeric:tabular-nums; }
+    /* Portrait/landscape tuning */
+    @media (orientation: landscape) {
+      .screen { padding: max(12px,var(--safe-top)) max(22px,var(--safe-bottom)); }
+      .panel { width:min(690px,92vw); padding:20px 28px; }
+      .brand { font-size:clamp(44px,8vw,64px); }
+      .intro { margin:12px auto; }
+      .feature-grid { margin:12px 0; }
+      .course-card { margin:10px 0; }
+      #hud { padding-left:max(18px,var(--safe-left,0px)); padding-right:max(18px,var(--safe-right,0px)); }
+      .hud-left { top:74px; }
+      .hud-action { top:74px; }
+      .progress-wrap { top:129px; }
+      .steer-btn { width:60px; height:60px; }
+      #controlHint { bottom:20px; }
+    }
+    @media (max-height: 560px) and (orientation: landscape) {
+      .panel { padding:14px 22px; }
+      .brand { font-size:43px; }
+      .intro { margin:8px auto; font-size:11px; }
+      .feature-grid { margin:8px 0; }
+      .feature { padding:7px; }
+      .course-card { padding:8px; margin:7px 0; }
+      .button-primary,.button-secondary { min-height:42px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+  </style>
+</head>
+<body>
+<div id="game">
+  <div id="vignette"></div>
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-logo">SNOWLINE <span>/ WILD DESCENT</span></div>
+      <div class="hud-stats">
+        <div class="stat"><label>SCORE</label><strong id="scoreValue">00000</strong></div>
+        <div class="stat"><label>SPEED</label><strong><span id="speedValue">0</span><small> km/h</small></strong></div>
+        <div class="stat"><label>DISTANCE</label><strong><span id="distanceValue">0</span><small> m</small></strong></div>
+      </div>
+    </div>
+    <div class="hud-left"><div id="courseName">01 / HIGH ALPINE</div><div id="hearts">♥ ♥ ♥</div></div>
+    <button id="pauseButton" class="hud-action" aria-label="일시정지">Ⅱ</button>
+    <div class="progress-wrap"><div id="progress"></div></div>
+    <div id="message"></div>
+    <div class="controls">
+      <button id="leftButton" class="steer-btn" aria-label="왼쪽으로">‹</button>
+      <div id="controlHint">화면을 좌우로 밀거나 기기를 기울이세요</div>
+      <button id="rightButton" class="steer-btn" aria-label="오른쪽으로">›</button>
+    </div>
+  </div>
+
+  <section id="menuScreen" class="screen">
+    <div class="panel">
+      <div class="eyebrow">ALPINE FREE-RIDE EXPERIENCE</div>
+      <h1 class="brand">SNOWLINE</h1>
+      <div class="subtitle">WILD DESCENT</div>
+      <p class="intro">사람의 발길이 닿지 않은 설산으로 뛰어드세요<br>깊은 침엽수림과 빙하 협곡을 가로지르는 단 하나의 활강</p>
+      <div class="feature-grid">
+        <div class="feature"><b>FREE RIDE</b><span>끝없이 이어지는 코스</span></div>
+        <div class="feature"><b>3D ALPINE</b><span>실시간 설산 지형</span></div>
+        <div class="feature"><b>MOTION</b><span>기울기 · 터치 조작</span></div>
+      </div>
+      <button id="courseSelect" class="course-card" style="width:100%" aria-label="시작 코스 변경">
+        <div class="course-art"></div><div class="course-meta"><b id="selectedCourse">01 · HIGH ALPINE</b><span id="courseDescription">웅장한 고산 능선과 탁 트인 파우더 스노우</span></div><div class="course-arrow">↻</div>
+      </button>
+      <button id="startButton" class="button-primary">DESCEND　›</button>
+      <button id="tiltButton" class="button-secondary">기울기 조작 활성화</button>
+      <button id="settingsButton" class="button-quiet">게임 설정</button>
+      <div class="small-note">iPhone에서는 기울기 권한을 별도로 허용해야 합니다. 센서가 작동하지 않아도 터치와 화면 버튼으로 플레이할 수 있습니다.</div>
+    </div>
+  </section>
+
+  <section id="settingsScreen" class="screen hidden">
+    <div class="panel">
+      <div class="eyebrow">PERSONALIZE YOUR DESCENT</div>
+      <h2 style="font-size:32px;margin:10px 0 20px">GAME SETTINGS</h2>
+      <div class="setting-row"><div><b>그래픽 품질</b><small>기기의 성능에 맞춰 조절합니다</small></div><select id="qualitySelect"><option value="high">HIGH</option><option value="balanced" selected>BALANCED</option><option value="performance">PERFORMANCE</option></select></div>
+      <div class="setting-row"><div><b>진동 효과</b><small>충돌 및 아슬아슬한 회피 시 진동</small></div><input id="vibrationToggle" type="checkbox" checked /></div>
+      <div class="setting-row"><div><b>화면 흔들림</b><small>충돌 시 카메라 피드백</small></div><input id="shakeToggle" type="checkbox" checked /></div>
+      <div class="setting-row"><div><b>자동 기울기 조정</b><small>기울기 센서의 중앙값을 다시 맞춥니다</small></div><button id="recalibrateButton" class="mini-button">재보정</button></div>
+      <button id="settingsBack" class="button-primary" style="margin-top:22px">완료</button>
+    </div>
+  </section>
+
+  <section id="pauseScreen" class="screen hidden">
+    <div class="modal-card"><div class="eyebrow">TAKE A BREATH</div><h2>PAUSED</h2><button id="resumeButton" class="button-primary">계속 활강하기</button><button id="restartFromPause" class="button-secondary">처음부터 다시</button><button id="quitButton" class="button-quiet">메인 화면으로</button></div>
+  </section>
+
+  <section id="resultScreen" class="screen hidden">
+    <div class="modal-card"><div class="eyebrow">DESCENT COMPLETE</div><h2>RUN ENDED</h2><div style="color:#b9d2df;font-size:12px">산에서의 기록이 완성됐습니다</div>
+      <div class="result-grid">
+        <div class="result-stat"><label>FINAL SCORE</label><strong id="finalScore">0</strong></div>
+        <div class="result-stat"><label>DISTANCE</label><strong id="finalDistance">0 m</strong></div>
+        <div class="result-stat"><label>TOP SPEED</label><strong id="finalSpeed">0 km/h</strong></div>
+        <div class="result-stat"><label>NEAR MISSES</label><strong id="finalNear">0</strong></div>
+      </div>
+      <div style="font-size:11px;color:#b9d2df;margin:-8px 0 16px">BEST SCORE　<b id="bestScore" style="color:#fff">0</b></div>
+      <button id="againButton" class="button-primary">한 번 더 활강하기</button><button id="resultMenuButton" class="button-quiet">메인 화면</button>
+    </div>
+  </section>
+  <div id="loading" class="screen"><div class="panel" style="text-align:center"><div class="eyebrow">PREPARING THE MOUNTAIN</div><h2 style="font-size:28px;margin:16px 0 8px">SNOWLINE</h2><div style="color:#b9d2df;font-size:12px">설산을 불러오는 중입니다…</div><div style="height:3px;background:#ffffff20;border-radius:4px;margin-top:20px;overflow:hidden"><div id="loadBar" style="height:100%;width:12%;background:#b9eaff;transition:width .4s"></div></div></div></div>
+</div>
+
+<style>
+  .setting-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:15px 0; border-bottom:1px solid rgba(230,247,255,.12); }
+  .setting-row b { display:block; font-size:13px; }
+  .setting-row small { display:block; margin-top:4px; color:#a9c4d3; font-size:10px; line-height:1.4; }
+  .setting-row select { background:#24465e; border:1px solid #6b899b; border-radius:9px; padding:9px 8px; color:#fff; }
+  .setting-row input { width:22px; height:22px; accent-color:#a8e5ff; }
+  .mini-button { border:1px solid #7595a9; background:#ffffff13; border-radius:9px; padding:9px 11px; font-size:11px; font-weight:800; }
+</style>
+
+<script type="module">
+// Load Three.js from two independent CDNs. This is more resilient on mobile Safari
+// and on networks that occasionally block one CDN.
+let THREE = null;
+async function loadThreeModule() {
+  const sources = [
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+    'https://unpkg.com/three@0.160.0/build/three.module.js'
+  ];
+  const failures = [];
+  for (const url of sources) {
+    try {
+      const mod = await import(url);
+      if (!mod || !mod.WebGLRenderer) throw new Error('Three.js 모듈에 WebGLRenderer가 없습니다');
+      return mod;
+    } catch (error) {
+      failures.push(`${url}\n${error?.name || 'Error'}: ${error?.message || error}`);
+      console.warn('[SNOWLINE] Three.js CDN failed:', url, error);
+    }
+  }
+  throw new Error('Three.js를 CDN에서 불러오지 못했습니다.\n' + failures.join('\n\n'));
+}
+
+// SNOWLINE — WILD DESCENT
+// Single-file GitHub Pages game. All terrain, trees, rocks and player geometry are procedural.
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mod = (n, m) => ((n % m) + m) % m;
+const randRange = (a, b) => a + Math.random() * (b - a);
+const smoothstep = (a, b, x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+const IS_TOUCH_DEVICE = (navigator.maxTouchPoints || 0) > 0 || matchMedia('(pointer: coarse)').matches;
+function pixelRatioFor(quality) {
+  const device = window.devicePixelRatio || 1;
+  const cap = IS_TOUCH_DEVICE
+    ? (quality === 'high' ? 1.35 : quality === 'balanced' ? 1.1 : 0.9)
+    : (quality === 'high' ? 1.8 : quality === 'balanced' ? 1.35 : 1.05);
+  return Math.min(device, cap);
+}
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+const COURSE = [
+  { name:'HIGH ALPINE', desc:'웅장한 고산 능선과 탁 트인 파우더 스노우', sky:0x9bc4d8, fog:0xd9eaf1, fogFar:440, tree:0x315766, rock:0x718896, wind:0.8 },
+  { name:'DEEP FOREST', desc:'눈꽃이 내려앉은 오래된 침엽수림 사이', sky:0x7399ad, fog:0xc4d7df, fogFar:330, tree:0x234b50, rock:0x586f7b, wind:1.1 },
+  { name:'GLACIER PASS', desc:'푸른 얼음 절벽과 깊고 좁은 빙하 협곡', sky:0x9bc9e0, fog:0xd9edf5, fogFar:390, tree:0x406477, rock:0x7197aa, wind:0.7 },
+  { name:'WHITEOUT RIDGE', desc:'시야를 삼키는 눈보라와 험준한 능선', sky:0x9baeb8, fog:0xdce4e7, fogFar:190, tree:0x526b73, rock:0x82959d, wind:2.3 }
+];
+
+const state = {
+  ready:false, mode:'menu', running:false, paused:false,
+  distance:0, score:0, speed:0, maxSpeed:0, lives:3, nearMisses:0,
+  lateral:0, steer:0, input:0, pointerSteer:0, pointerActive:false,
+  invulnerable:0, shake:0, messageTimer:0, hintTimer:7,
+  startCourse:0, courseIndex:0, courseChangedAt:0,
+  lastTime:0, best:0, tiltEnabled:false, tiltBaseline:null, tiltValue:0,
+  quality:'balanced', vibration:true, cameraShake:true,
+  spawnDistance:0, objectId:0, entities:[], pickups:[], snowParticles:[], chunks:new Map(), sceneryChunks:new Map(),
+  keys:{left:false,right:false}
+};
+
+let scene, camera, renderer, clock, player, playerRig, skis=[], poles=[], snowPoints, snowGeo, snowPositions, snowVelocities;
+let terrainMaterial, terrainChunksGroup, sceneryGroup, dynamicGroup, worldGroup;
+let shared = {};
+let worldZ = 0;
+let frame = 0;
+let currentInitStage = 'Three.js 라이브러리 불러오기';
+let resizeObserver;
+
+function seededNoise(x,z) {
+  const n = Math.sin(x*127.1 + z*311.7 + 78.233) * 43758.5453123;
+  return (n - Math.floor(n))*2-1;
+}
+function fbm(x,z) {
+  return seededNoise(x,z)*.52 + seededNoise(x*2.03+17,z*2.03-9)*.25 + seededNoise(x*4.1-4,z*4.1+22)*.13 + seededNoise(x*8.3+31,z*8.3)*.07;
+}
+function pathCenter(z) { return Math.sin(z*.00135)*17 + Math.sin(z*.0031+1.4)*7 + Math.sin(z*.00043)*24; }
+function terrainHeight(x,z) {
+  const dx = x - pathCenter(z);
+  const side = Math.abs(dx);
+  const valley = Math.pow(side/39, 1.65) * 3.8;
+  const ridgeA = Math.pow(Math.max(0, Math.sin(dx*.028 + z*.002)*.5 + .5), 3) * Math.max(0,side-24)*.105;
+  const mountain = Math.pow(Math.max(0, (side-34)/42), 1.5) * 10;
+  const rolling = Math.sin(z*.019 + dx*.021)*1.25 + Math.sin(z*.043 - dx*.045)*.48;
+  const rough = fbm(x*.032,z*.032)*1.1 + fbm(x*.09,z*.085)*.24;
+  return z*.027 + valley + ridgeA + mountain + rolling + rough;
+}
+
+function initThree() {
+  currentInitStage = '3D 장면 및 카메라 생성';
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(COURSE[0].sky);
+  scene.fog = new THREE.Fog(COURSE[0].fog, 85, COURSE[0].fogFar);
+  camera = new THREE.PerspectiveCamera(66, innerWidth/innerHeight, .1, 1500);
+  camera.position.set(0,8,15);
+  // On phones, avoid antialiasing + high-performance GPU requests at startup.
+  currentInitStage = 'WebGL 렌더러 객체 생성';
+  // The WebGL test page can work while a demanding context configuration still fails.
+  const mobileSafe = IS_TOUCH_DEVICE;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: !mobileSafe && state.quality === 'high',
+      alpha: false,
+      powerPreference: 'default',
+      failIfMajorPerformanceCaveat: false,
+      depth: true,
+      stencil: false,
+      preserveDrawingBuffer: false
+    });
+  } catch (firstError) {
+    console.warn('[SNOWLINE] Default WebGL context failed; retrying with low-power settings.', firstError);
+    renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      alpha: false,
+      powerPreference: 'low-power',
+      failIfMajorPerformanceCaveat: false,
+      depth: true,
+      stencil: false,
+      preserveDrawingBuffer: false
+    });
+  }
+  renderer.setPixelRatio(pixelRatioFor(state.quality));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.14;
+  renderer.shadowMap.enabled = !mobileSafe && state.quality === 'high';
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.domElement.setAttribute('aria-label','3D skiing game');
+  $('game').insertBefore(renderer.domElement, $('vignette'));
+  renderer.domElement.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    state.running = false;
+    showEngineError(new Error('WebGL 컨텍스트가 기기에서 종료되었습니다. 그래픽 품질을 낮춘 뒤 페이지를 새로고침해 주세요.'), '게임 실행 중 그래픽 컨텍스트 손실');
+  }, false);
+
+  currentInitStage = '조명 및 렌더링 환경 구성';
+  const hemi = new THREE.HemisphereLight(0xe4f6ff,0x657887,2.0); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff7e9,2.65);
+  sun.position.set(-95,135,70); sun.castShadow = renderer.shadowMap.enabled;
+  sun.shadow.mapSize.set(state.quality==='high'?2048:1024,state.quality==='high'?2048:1024);
+  sun.shadow.camera.left=-95; sun.shadow.camera.right=95; sun.shadow.camera.top=100; sun.shadow.camera.bottom=-100;
+  sun.shadow.normalBias=.035; sun.shadow.bias=-.00015; sun.shadow.radius=3; scene.add(sun); scene.add(sun.target); shared.sun=sun;
+  const fill = new THREE.DirectionalLight(0x9bd9f8,.65); fill.position.set(80,45,-110); scene.add(fill);
+
+  worldGroup = new THREE.Group(); scene.add(worldGroup);
+  terrainChunksGroup = new THREE.Group(); worldGroup.add(terrainChunksGroup);
+  sceneryGroup = new THREE.Group(); worldGroup.add(sceneryGroup);
+  dynamicGroup = new THREE.Group(); worldGroup.add(dynamicGroup);
+  currentInitStage = '공유 3D 재질 생성';
+  createSharedAssets();
+  currentInitStage = '하늘 및 원거리 산맥 생성';
+  createSkyDome(); createDistantRanges();
+  currentInitStage = '스키어 3D 모델 생성';
+  createPlayer();
+  currentInitStage = '눈 입자 시스템 생성';
+  createSnowField();
+  clock = new THREE.Clock();
+  state.ready=true;
+  resize();
+}
+
+function createSharedAssets() {
+  shared.snow = new THREE.MeshStandardMaterial({ color:0xe8f2f7, roughness:.96, metalness:0.0, vertexColors:true });
+  shared.snowBright = new THREE.MeshStandardMaterial({ color:0xf4fbff, roughness:.9 });
+  shared.ice = new THREE.MeshStandardMaterial({ color:0x8fc0d7, roughness:.42, metalness:.08 });
+  shared.glacierIce = new THREE.MeshStandardMaterial({ color:0x9dd9ed, roughness:.28, metalness:.16, transparent:true, opacity:.92 });
+  shared.darkIce = new THREE.MeshStandardMaterial({ color:0x4f778b, roughness:.52 });
+  shared.bark = new THREE.MeshStandardMaterial({ color:0x514b44, roughness:1 });
+  shared.foliage = [0x254a53,0x315b64,0x3d6972].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  shared.treeSnow = new THREE.MeshStandardMaterial({ color:0xeaf5fa, roughness:1 });
+  shared.rock = new THREE.MeshStandardMaterial({ color:0x657985, roughness:1 });
+  shared.rockSnow = new THREE.MeshStandardMaterial({ color:0xddebf0, roughness:.95 });
+  shared.body = new THREE.MeshStandardMaterial({ color:0x197ca6, roughness:.65, metalness:.05 });
+  shared.bodyDark = new THREE.MeshStandardMaterial({ color:0x102f43, roughness:.75 });
+  shared.helmet = new THREE.MeshStandardMaterial({ color:0x0e2639, roughness:.3, metalness:.18 });
+  shared.goggle = new THREE.MeshStandardMaterial({ color:0x8fe4fa, metalness:.75, roughness:.18 });
+  shared.ski = new THREE.MeshStandardMaterial({ color:0xeaf8ff, roughness:.3, metalness:.25 });
+  shared.pole = new THREE.MeshStandardMaterial({ color:0x253b48, metalness:.35, roughness:.45 });
+  shared.pickup = new THREE.MeshStandardMaterial({ color:0xa9edff, emissive:0x3685b6, emissiveIntensity:1.5, metalness:.4, roughness:.2 });
+}
+
+function createSkyDome() {
+  const geo = new THREE.SphereGeometry(850,32,18);
+  const pos = geo.attributes.position;
+  const colors = [];
+  const top = new THREE.Color(0x5e91ad), middle = new THREE.Color(0xb9d8e6), low = new THREE.Color(0xeaf5fa);
+  for(let i=0;i<pos.count;i++) {
+    const y = pos.getY(i)/850;
+    const c = y>.05 ? middle.clone().lerp(top,clamp((y-.05)/.95,0,1)) : low.clone().lerp(middle,clamp((y+.25)/.3,0,1));
+    colors.push(c.r,c.g,c.b);
+  }
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const mat = new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false});
+  const dome = new THREE.Mesh(geo,mat); dome.position.y=0; scene.add(dome); shared.skyDome=dome;
+  const sunGeo = new THREE.SphereGeometry(8,20,16);
+  const sunMat = new THREE.MeshBasicMaterial({color:0xfff9e9,fog:false});
+  const sunMesh = new THREE.Mesh(sunGeo,sunMat); sunMesh.position.set(-210,150,-480); scene.add(sunMesh);
+}
+
+function createDistantRanges() {
+  const group = new THREE.Group(); scene.add(group); shared.ranges=group;
+  for(let side of [-1,1]) {
+    for(let i=0;i<13;i++) {
+      const x=side*(155+randRange(0,170)); const z=-i*95-randRange(0,80);
+      const h=randRange(65,150), r=randRange(35,78);
+      const geo=new THREE.ConeGeometry(r,h,5+Math.floor(Math.random()*3),1);
+      const mat=new THREE.MeshStandardMaterial({color:i%2?0x8ba6b5:0x7896a8,roughness:1,flatShading:true});
+      const m=new THREE.Mesh(geo,mat); m.position.set(x,h*.36,z); m.rotation.y=randRange(0,Math.PI); group.add(m);
+      const capGeo=new THREE.ConeGeometry(r*.64,h*.52,5,1);
+      const cap=new THREE.Mesh(capGeo,shared.snowBright); cap.position.set(x,h*.78,z); cap.rotation.y=m.rotation.y; group.add(cap);
+    }
+  }
+}
+
+function createTerrainChunk(index) {
+  const length=180, width=310, segX=58, segZ=34;
+  const positions=[], colors=[], indices=[];
+  for(let iz=0;iz<=segZ;iz++) {
+    const localZ=-iz/segZ*length;
+    const z=index*length+localZ;
+    for(let ix=0;ix<=segX;ix++) {
+      const x=-width/2+ix/segX*width;
+      const y=terrainHeight(x,z);
+      positions.push(x,y,localZ);
+      const rough=fbm(x*.09,z*.09)*.055;
+      const side=Math.abs(x-pathCenter(z));
+      const shade=clamp(.91 + rough - Math.max(0,side-38)*.0008 + Math.sin(x*.11+z*.07)*.025,.72,1.08);
+      const c=new THREE.Color().setRGB(.84*shade,.91*shade,.95*shade);
+      colors.push(c.r,c.g,c.b);
+    }
+  }
+  for(let iz=0;iz<segZ;iz++) for(let ix=0;ix<segX;ix++) {
+    const a=iz*(segX+1)+ix,b=a+1,c=a+segX+1,d=c+1;
+    indices.push(a,c,b,b,c,d);
+  }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3)); geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3)); geo.setIndex(indices); geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,shared.snow); mesh.position.z=index*length; mesh.receiveShadow=true; mesh.frustumCulled=true;
+  terrainChunksGroup.add(mesh); state.chunks.set(index,mesh);
+}
+
+function createPineInstanced(chunkIndex) {
+  const group=new THREE.Group();
+  const capacity=48;
+  const trunkGeo=new THREE.CylinderGeometry(.38,.65,5.2,5);
+  const trunkMesh=new THREE.InstancedMesh(trunkGeo,shared.bark,capacity); trunkMesh.castShadow=true; trunkMesh.receiveShadow=true;
+  const coneGeos=[new THREE.ConeGeometry(4.6,9,7),new THREE.ConeGeometry(3.6,8,7),new THREE.ConeGeometry(2.5,7,7)];
+  const foliageMeshes=coneGeos.map((geo,i)=>{let mesh=new THREE.InstancedMesh(geo,shared.foliage[i],capacity);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;});
+  const snowGeo=new THREE.ConeGeometry(2.3,4.5,6);
+  const snowMesh=new THREE.InstancedMesh(snowGeo,shared.treeSnow,capacity*2); snowMesh.castShadow=false;
+  const iceGeo=new THREE.ConeGeometry(1,1,6);
+  const iceMesh=new THREE.InstancedMesh(iceGeo,shared.glacierIce,18); iceMesh.castShadow=true; iceMesh.receiveShadow=true;
+  let dummy=new THREE.Object3D(), snowDummy=new THREE.Object3D(); let used=0,sIndex=0,iceCount=0;
+  for(let i=0;i<capacity;i++) {
+    const z=chunkIndex*180-randRange(0,180);
+    const biome=Math.floor(Math.max(0,-z)/950)%4;
+    const density=[.42,1,.08,.2][biome];
+    const side=Math.random()<.5?-1:1;
+    const offset=side*randRange(24,108);
+    const x=pathCenter(z)+offset;
+    const y=terrainHeight(x,z);
+    if(biome===2 && Math.random()<.75 && iceCount<18) {
+      const height=randRange(9,24), radius=randRange(1.1,3.5);
+      dummy.position.set(x,y+height*.45,z);dummy.scale.set(radius,height,radius);dummy.rotation.y=randRange(0,Math.PI);dummy.updateMatrix();iceMesh.setMatrixAt(iceCount++,dummy.matrix);
+    }
+    if(Math.random()>density) continue;
+    const scale=randRange(.72,1.55);
+    dummy.position.set(x,y+2.6*scale,z); dummy.scale.setScalar(scale); dummy.rotation.y=randRange(0,Math.PI); dummy.updateMatrix(); trunkMesh.setMatrixAt(used,dummy.matrix);
+    for(let j=0;j<3;j++) {
+      dummy.position.set(x,y+(5.2+j*2.1)*scale,z); dummy.scale.setScalar(scale*(1-j*.11)); dummy.rotation.y=randRange(0,Math.PI); dummy.updateMatrix(); foliageMeshes[j].setMatrixAt(used,dummy.matrix);
+    }
+    for(let k=0;k<2;k++) {
+      snowDummy.position.set(x+(k?1:-1)*randRange(-1,1)*scale,y+(7+k*3)*scale,z); snowDummy.scale.setScalar(scale*.8); snowDummy.rotation.z=randRange(-.3,.3); snowDummy.updateMatrix(); snowMesh.setMatrixAt(sIndex++,snowDummy.matrix);
+    }
+    used++;
+  }
+  trunkMesh.count=used; foliageMeshes.forEach(m=>m.count=used); snowMesh.count=sIndex; iceMesh.count=iceCount;
+  group.add(trunkMesh,...foliageMeshes,snowMesh);
+  if(iceCount)group.add(iceMesh);
+  sceneryGroup.add(group); state.sceneryChunks.set(chunkIndex,group);
+}
+function ensureWorld() {
+  const currentIndex=Math.ceil((-state.distance)/180);
+  for(let i=currentIndex-2;i<=currentIndex+7;i++) {
+    if(!state.chunks.has(i)) createTerrainChunk(i);
+    if(!state.sceneryChunks.has(i)) createPineInstanced(i);
+  }
+  for(const [i,m] of state.chunks) if(i<currentIndex-3||i>currentIndex+8){terrainChunksGroup.remove(m);m.geometry.dispose();state.chunks.delete(i);}
+  for(const [i,g] of state.sceneryChunks) if(i<currentIndex-3||i>currentIndex+8){sceneryGroup.remove(g);g.traverse(o=>{if(o.isInstancedMesh)o.dispose?.();});state.sceneryChunks.delete(i);}
+}
+
+function createPlayer() {
+  // Reinitialize animated part arrays before building the skier.
+  // Without this, skis.push() throws because skis was previously undefined.
+  skis.length = 0;
+  poles.length = 0;
+  player=new THREE.Group(); playerRig=new THREE.Group(); player.add(playerRig); worldGroup.add(player);
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,8),shared.body); torso.position.y=1.12; torso.rotation.x=-.22; torso.castShadow=true; playerRig.add(torso);
+  const backpack=new THREE.Mesh(new THREE.BoxGeometry(.55,.64,.29),shared.bodyDark); backpack.position.set(0,1.2,.33); backpack.castShadow=true; playerRig.add(backpack);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.36,16,12),shared.helmet); head.position.set(0,2.02,-.06); head.castShadow=true; playerRig.add(head);
+  const goggles=new THREE.Mesh(new THREE.BoxGeometry(.54,.17,.12),shared.goggle); goggles.position.set(0,2.04,-.365); playerRig.add(goggles);
+  const legMat=shared.bodyDark;
+  for(let side of [-1,1]) {
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),legMat); leg.position.set(side*.23,.42,.03); leg.rotation.z=side*.1; leg.castShadow=true; playerRig.add(leg);
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(.28,.22,.43),shared.helmet); boot.position.set(side*.24,.12,-.07); boot.castShadow=true; playerRig.add(boot);
+    const ski=new THREE.Mesh(new THREE.BoxGeometry(.19,.105,3.0),shared.ski); ski.position.set(side*.28,.015,-.45); ski.castShadow=true; ski.rotation.x=-.025; playerRig.add(ski); skis.push(ski);
+    const pole=new THREE.Group();
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,2.05,6),shared.pole); shaft.position.y=.85; pole.add(shaft);
+    const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.2,7),shared.bodyDark); grip.position.y=1.9; pole.add(grip);
+    pole.position.set(side*.58,1.15,.05); pole.rotation.z=side*.36; playerRig.add(pole); poles.push(pole);
+    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.58,4,7),shared.body); arm.position.set(side*.48,1.27,.02); arm.rotation.z=side*.75; arm.castShadow=true; playerRig.add(arm);
+  }
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.25,24),new THREE.MeshBasicMaterial({color:0x496a7c,transparent:true,opacity:.16,depthWrite:false})); shadow.rotation.x=-Math.PI/2; shadow.position.y=.025; player.add(shadow);
+}
+
+function createSnowField() {
+  const count=state.quality==='high'?900:state.quality==='balanced'?560:280;
+  snowGeo=new THREE.BufferGeometry(); snowPositions=new Float32Array(count*3); snowVelocities=[];
+  for(let i=0;i<count;i++) { snowPositions[i*3]=randRange(-95,95); snowPositions[i*3+1]=randRange(0,65); snowPositions[i*3+2]=randRange(-145,30); snowVelocities.push(randRange(9,26)); }
+  snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
+  const mat=new THREE.PointsMaterial({color:0xffffff,size:state.quality==='high'?.095:.075,transparent:true,opacity:.78,depthWrite:false,sizeAttenuation:true});
+  snowPoints=new THREE.Points(snowGeo,mat); scene.add(snowPoints);
+}
+
+function makeObstacle(type,x,z) {
+  const group=new THREE.Group(); let radius=2;
+  if(type==='tree') {
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.42,.62,5.5,6),shared.bark); trunk.position.y=2.75; trunk.castShadow=true; group.add(trunk);
+    for(let i=0;i<3;i++) { const m=new THREE.Mesh(new THREE.ConeGeometry(3.3-i*.65,6.8,7),shared.foliage[i]); m.position.y=5.2+i*2.3; m.castShadow=true; group.add(m); }
+    const snowCap=new THREE.Mesh(new THREE.ConeGeometry(1.65,3.5,7),shared.treeSnow); snowCap.position.y=11.1; group.add(snowCap); radius=2.15;
+  } else if(type==='rock') {
+    const geo=new THREE.DodecahedronGeometry(randRange(1.7,2.7),0); geo.scale(1.2,.85,1.1);
+    const rock=new THREE.Mesh(geo,shared.rock); rock.position.y=1.25; rock.rotation.set(randRange(-.2,.2),randRange(0,3),randRange(-.2,.2)); rock.castShadow=true; group.add(rock);
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(1.8,8,5,0,Math.PI*2,0,Math.PI*.42),shared.rockSnow); cap.position.y=2.15; cap.scale.set(1.05,.35,1.05); group.add(cap); radius=2.2;
+  } else {
+    const mound=new THREE.Mesh(new THREE.SphereGeometry(2.7,10,7),shared.snowBright); mound.scale.set(1.5,.48,1.1); mound.position.y=.95; mound.castShadow=true; group.add(mound); radius=2.35;
+  }
+  group.position.set(x,terrainHeight(x,z),z); dynamicGroup.add(group);
+  return {id:++state.objectId,type,x,z,radius,group,passed:false,hit:false,nearChecked:false};
+}
+
+function spawnObstacle() {
+  const z=-state.distance-randRange(105,155);
+  const course=Math.floor(state.distance/950)%4;
+  const roll=Math.random();
+  let type=roll<.48?'tree':roll<.82?'rock':'mound';
+  if(course===2&&roll<.55)type='rock';
+  if(course===3&&roll>.65)type='mound';
+  const lane=randRange(-20,20);
+  const x=pathCenter(z)+lane;
+  const item=makeObstacle(type,x,z); state.entities.push(item);
+}
+
+function spawnCrystal() {
+  const z=-state.distance-randRange(100,150), lane=randRange(-17,17), x=pathCenter(z)+lane;
+  const group=new THREE.Group();
+  const core=new THREE.Mesh(new THREE.OctahedronGeometry(.75,1),shared.pickup); core.position.y=1.65; group.add(core);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.045,6,24),new THREE.MeshBasicMaterial({color:0xc8f5ff,transparent:true,opacity:.75})); ring.position.y=1.65; group.add(ring);
+  group.position.set(x,terrainHeight(x,z),z); dynamicGroup.add(group);
+  state.pickups.push({x,z,group,collected:false});
+}
+
+function updateCourse() {
+  const idx=Math.floor(state.distance/950)%4;
+  if(idx!==state.courseIndex) {
+    state.courseIndex=idx; const c=COURSE[idx];
+    scene.fog.color.setHex(c.fog); scene.fog.far=c.fogFar;
+    scene.background.setHex(c.sky);
+    showMessage(c.name,1.6);
+    vibrate(24);
+  }
+}
+function showMessage(text,duration=1.1) { $('message').textContent=text; $('message').style.opacity='1'; state.messageTimer=duration; }
+function haptic(pattern) { if(state.vibration && navigator.vibrate) { try { navigator.vibrate(pattern); } catch(_){} } }
+
+function updateSnow(dt) {
+  const pos=snowGeo.attributes.position.array;
+  const pz=-state.distance;
+  for(let i=0;i<snowVelocities.length;i++) {
+    const k=i*3; pos[k]+=(Math.sin(i*13.1+frame*.008)*.65)*dt;
+    pos[k+1]-=snowVelocities[i]*dt;
+    pos[k+2]+=dt*(state.speed+snowVelocities[i]*.3);
+    if(pos[k+1]<-4||pos[k+2]>35) { pos[k]=randRange(-90,90);pos[k+1]=randRange(25,70);pos[k+2]=randRange(-155,-70); }
+  }
+  snowGeo.attributes.position.needsUpdate=true; snowPoints.position.set(player.position.x,player.position.y,pz);
+}
+
+function updateCamera(dt) {
+  const z=-state.distance;
+  const px=pathCenter(z)+state.lateral;
+  const py=terrainHeight(px,z);
+  player.position.set(px,py,z);
+  playerRig.rotation.z= -state.steer*.28;
+  playerRig.rotation.x=.06+Math.sin(state.distance*.035)*.025;
+  playerRig.rotation.y=state.steer*.12;
+  skis.forEach((s,i)=>{s.rotation.z=state.steer*.035*(i===0?1:-1);});
+  poles.forEach((p,i)=>{p.rotation.x=Math.sin(state.distance*.028+i)*.025;p.rotation.z=(i===0?-1:1)*(.36+state.steer*.06);});
+  const cameraTarget=new THREE.Vector3(px-state.steer*2.2,py+2.1,z-22);
+  const cameraPos=new THREE.Vector3(px-state.steer*3.2,py+8.1,z+16.8);
+  camera.position.lerp(cameraPos,1-Math.exp(-dt*4.2));
+  camera.lookAt(cameraTarget);
+  if(state.cameraShake&&state.shake>0) { const amount=state.shake*1.1; camera.position.x+=Math.sin(frame*3.4)*amount; camera.position.y+=Math.cos(frame*4.1)*amount*.6; }
+  if(shared.ranges) shared.ranges.position.z=z*1.02;
+  if(shared.sun){shared.sun.position.set(px-95,py+135,z+70);shared.sun.target.position.set(px,py,z);shared.sun.target.updateMatrixWorld();}
+  if(shared.skyDome) shared.skyDome.position.set(px,py,z);
+}
+
+function collisionCheck(dt) {
+  const z=-state.distance, playerX=player.position.x;
+  for(const o of state.entities) {
+    if(o.hit) continue;
+    const dz=Math.abs(o.z-z), dx=Math.abs(o.x-playerX);
+    if(!o.nearChecked && dz<8 && dx<o.radius+4.7 && dx>o.radius+1.0) {
+      o.nearChecked=true;state.nearMisses++;state.score+=230;showMessage('CLOSE CALL!',.85);haptic(14);
+    }
+    if(dz<2.3 && dx<o.radius+1.05 && state.invulnerable<=0) {
+      o.hit=true; crash();
+    }
+    if(o.z>z+13&&!o.passed) { o.passed=true; state.score+=35; }
+  }
+  for(const p of state.pickups) {
+    if(p.collected) continue;
+    if(Math.abs(p.z-z)<3.3&&Math.abs(p.x-playerX)<3.4) {
+      p.collected=true;dynamicGroup.remove(p.group);state.score+=500;state.speed=Math.min(49,state.speed+2.2);showMessage('POWDER BOOST +500',1);haptic(22);
+    }
+  }
+}
+
+function crash() {
+  state.lives--;state.invulnerable=1.65;state.speed=Math.max(11,state.speed*.42);state.shake=.7;
+  haptic([75,38,105]);showMessage('WIPEOUT',1.0);updateHud();
+  if(state.lives<=0) setTimeout(()=>{if(state.running)finishRun();},650);
+}
+
+function updateHud() {
+  $('scoreValue').textContent=Math.floor(state.score).toString().padStart(5,'0');
+  $('speedValue').textContent=Math.round(state.speed*3.6);
+  $('distanceValue').textContent=Math.floor(state.distance).toLocaleString();
+  $('hearts').textContent='♥ '.repeat(state.lives)+'♡ '.repeat(3-state.lives);
+  $('courseName').textContent=`0${state.courseIndex+1} / ${COURSE[state.courseIndex].name}`;
+  $('progress').style.width=`${(state.distance%950)/950*100}%`;
+}
+
+function update(dt) {
+  frame++;
+  const targetSpeed=state.distance<30?25:34;
+  state.speed=lerp(state.speed,targetSpeed,1-Math.exp(-dt*.23));
+  const tilt=state.tiltEnabled?state.tiltValue:0;
+  const touch=state.pointerActive?state.pointerSteer:0;
+  const keyboard=(state.keys.right?1:0)-(state.keys.left?1:0);
+  const targetInput=state.pointerActive?touch:(keyboard!==0?keyboard:(state.tiltEnabled?tilt:state.input));
+  state.steer=lerp(state.steer,targetInput,1-Math.exp(-dt*7.5));
+  state.lateral=clamp(state.lateral+state.steer*dt*12.6,-30,30);
+  if(Math.abs(state.lateral)>27.5&&state.invulnerable<=0) { state.speed=Math.max(12,state.speed-dt*9); if(Math.random()<dt*1.2) { crash(); showMessage('EDGE SCRAPE'); } }
+  state.distance+=state.speed*dt;
+  state.score+=state.speed*dt*.7;
+  state.maxSpeed=Math.max(state.maxSpeed,state.speed);
+  if(state.invulnerable>0) state.invulnerable-=dt;
+  if(state.shake>0) state.shake=Math.max(0,state.shake-dt*1.4);
+  if(state.messageTimer>0) {state.messageTimer-=dt;if(state.messageTimer<=0)$('message').style.opacity='0';}
+  if(state.hintTimer>0){state.hintTimer-=dt;if(state.hintTimer<=0)$('controlHint').style.opacity='0';}
+  updateCourse();
+  state.spawnDistance+=state.speed*dt;
+  while(state.spawnDistance>76){state.spawnDistance-=76;spawnObstacle();if(Math.random()<.36)spawnCrystal();}
+  collisionCheck(dt);
+  state.entities=state.entities.filter(o=>{if(o.z>-state.distance+24){dynamicGroup.remove(o.group);return false;}return true;});
+  state.pickups=state.pickups.filter(p=>{if(p.collected||p.z>-state.distance+16){if(!p.collected)dynamicGroup.remove(p.group);return false;}return true;});
+  for(const p of state.pickups) if(!p.collected){p.group.rotation.y+=dt*1.4;p.group.position.y=terrainHeight(p.x,p.z)+1.65+Math.sin(frame*.08)*.16;}
+  ensureWorld();updateCamera(dt);updateSnow(dt);updateHud();
+  if(state.lives<=0) return;
+}
+
+function renderLoop() {
+  if(!state.running)return;
+  const dt=Math.min(clock.getDelta(),.035);
+  update(dt);renderer.render(scene,camera);
+  if(state.lives<=0)return;
+  requestAnimationFrame(renderLoop);
+}
+
+function resetRun() {
+  state.distance=0;state.score=0;state.speed=0;state.maxSpeed=0;state.lives=3;state.nearMisses=0;
+  state.lateral=0;state.steer=0;state.input=0;state.pointerActive=false;state.pointerSteer=0;
+  state.invulnerable=0;state.shake=0;state.messageTimer=0;state.hintTimer=7;state.courseIndex=state.startCourse;state.spawnDistance=0;state.entities=[];state.pickups=[];
+  for(const o of state.entities)dynamicGroup.remove(o.group);
+  for(const p of state.pickups)dynamicGroup.remove(p.group);
+  for(const o of [...dynamicGroup.children])dynamicGroup.remove(o);
+  for(const [i,m] of state.chunks){terrainChunksGroup.remove(m);m.geometry.dispose();} state.chunks.clear();
+  for(const [i,g] of state.sceneryChunks)sceneryGroup.remove(g); state.sceneryChunks.clear();
+  // Start the chosen biome while preserving the world's four-biome progression.
+  state.distance=state.startCourse*950;state.courseIndex=state.startCourse;
+  scene.fog.color.setHex(COURSE[state.courseIndex].fog);scene.fog.far=COURSE[state.courseIndex].fogFar;scene.background.setHex(COURSE[state.courseIndex].sky);
+  for(let i=0;i<10;i++) {state.spawnDistance+=76;spawnObstacle();if(i%3===0)spawnCrystal();}
+  state.spawnDistance=0;
+  $('message').style.opacity='0';$('controlHint').style.opacity='1';
+  updateHud();ensureWorld();updateCamera(.016);
+}
+
+function startRun() {
+  if(!state.ready)return;
+  hideScreens();$('hud').classList.remove('hidden');
+  resetRun();state.running=true;state.paused=false;clock.start();
+  renderer.setAnimationLoop(null);requestAnimationFrame(renderLoop);
+  try { if(navigator.vibrate) navigator.vibrate(12); }catch(_){}
+}
+function pauseRun() {if(!state.running)return;state.running=false;state.paused=true;$('pauseScreen').classList.remove('hidden');}
+function resumeRun() {if(!state.paused)return;state.paused=false;state.running=true;clock.start();requestAnimationFrame(renderLoop);$('pauseScreen').classList.add('hidden');}
+function finishRun() {
+  state.running=false;state.paused=false;$('hud').classList.add('hidden');$('resultScreen').classList.remove('hidden');
+  $('finalScore').textContent=Math.floor(state.score).toLocaleString();$('finalDistance').textContent=`${Math.floor(state.distance).toLocaleString()} m`;
+  $('finalSpeed').textContent=`${Math.round(state.maxSpeed*3.6)} km/h`;$('finalNear').textContent=state.nearMisses;
+  state.best=Math.max(state.best,Math.floor(state.score));try{localStorage.setItem('snowline-best',String(state.best));}catch(_){}
+  $('bestScore').textContent=state.best.toLocaleString();
+}
+function hideScreens(){['menuScreen','settingsScreen','pauseScreen','resultScreen'].forEach(id=>$(id).classList.add('hidden'));}
+function showMenu(){state.running=false;state.paused=false;hideScreens();$('hud').classList.add('hidden');$('menuScreen').classList.remove('hidden');}
+
+function resize() {
+  if(!renderer||!camera)return;
+  const w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.fov=w>h?62:69;camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pixelRatioFor(state.quality));renderer.setSize(w,h,false);
+}
+
+function setQuality(q) {
+  state.quality=q;
+  if(renderer) {
+    renderer.setPixelRatio(pixelRatioFor(q));
+    renderer.shadowMap.enabled=!IS_TOUCH_DEVICE && q==='high';
+    if(shared.sun) shared.sun.castShadow=renderer.shadowMap.enabled;
+    renderer.setSize(innerWidth,innerHeight,false);
+  }
+}
+
+async function enableTilt() {
+  try {
+    if(!('DeviceOrientationEvent' in window)) {showMessage('SENSOR NOT AVAILABLE');return;}
+    if(typeof DeviceOrientationEvent.requestPermission==='function') {
+      const permission=await DeviceOrientationEvent.requestPermission();
+      if(permission!=='granted'){showMessage('SENSOR PERMISSION DENIED');return;}
+    }
+    state.tiltEnabled=true;state.tiltBaseline=null;state.tiltValue=0;
+    $('tiltButton').textContent='기울기 조작 활성화됨 ✓';
+    $('tiltButton').style.borderColor='rgba(168,229,255,.7)';
+  } catch(e) { $('tiltButton').textContent='센서 권한을 허용해 주세요'; }
+}
+function readOrientation(e) {
+  if(!state.tiltEnabled||e.gamma==null)return;
+  let angle=screen.orientation?.angle ?? window.orientation ?? 0;
+  let raw=(Math.abs(angle)===90)?(e.beta||0)*(angle===90?1:-1):(e.gamma||0);
+  if(state.tiltBaseline===null)state.tiltBaseline=raw;
+  state.tiltValue=clamp((raw-state.tiltBaseline)/24,-1,1);
+}
+
+function bindPointerSteering() {
+  const canvas=renderer.domElement;
+  canvas.addEventListener('pointerdown',e=>{
+    if(!state.running)return;
+    state.pointerActive=true;state.pointerSteer=clamp((e.clientX/innerWidth-.5)*2.15,-1,1);
+    try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+    $('controlHint').style.opacity='0';
+  });
+  canvas.addEventListener('pointermove',e=>{if(state.pointerActive)state.pointerSteer=clamp((e.clientX/innerWidth-.5)*2.15,-1,1);});
+  const end=()=>{state.pointerActive=false;state.pointerSteer=0;};
+  canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end);
+  const bindHold=(id,dir)=>{
+    const b=$(id);const down=e=>{e.preventDefault();state.pointerActive=true;state.pointerSteer=dir;b.classList.add('pressed');$('controlHint').style.opacity='0';};
+    const up=()=>{state.pointerActive=false;state.pointerSteer=0;b.classList.remove('pressed');};
+    b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+  };
+  bindHold('leftButton',-1);bindHold('rightButton',1);
+}
+
+function bindUI() {
+  $('startButton').addEventListener('click',startRun);
+  $('tiltButton').addEventListener('click',enableTilt);
+  $('pauseButton').addEventListener('click',pauseRun);
+  $('resumeButton').addEventListener('click',resumeRun);
+  $('restartFromPause').addEventListener('click',startRun);
+  $('quitButton').addEventListener('click',showMenu);
+  $('againButton').addEventListener('click',startRun);
+  $('resultMenuButton').addEventListener('click',showMenu);
+  $('settingsButton').addEventListener('click',()=>{hideScreens();$('settingsScreen').classList.remove('hidden');});
+  $('settingsBack').addEventListener('click',()=>{hideScreens();$('menuScreen').classList.remove('hidden');});
+  $('qualitySelect').addEventListener('change',e=>setQuality(e.target.value));
+  $('vibrationToggle').addEventListener('change',e=>state.vibration=e.target.checked);
+  $('shakeToggle').addEventListener('change',e=>state.cameraShake=e.target.checked);
+  $('recalibrateButton').addEventListener('click',()=>{state.tiltBaseline=null;state.tiltValue=0;showMessage('TILT RECALIBRATED');});
+  $('courseSelect').addEventListener('click',()=>{
+    state.startCourse=(state.startCourse+1)%4;const c=COURSE[state.startCourse];
+    $('selectedCourse').textContent=`0${state.startCourse+1} · ${c.name}`;$('courseDescription').textContent=c.desc;
+  });
+  window.addEventListener('keydown',e=>{
+    if(['ArrowLeft','ArrowRight','a','d','A','D',' '].includes(e.key))e.preventDefault();
+    if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')state.keys.left=true;
+    if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')state.keys.right=true;
+    if(e.key===' '&&state.running)pauseRun();
+  });
+  window.addEventListener('keyup',e=>{
+    if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')state.keys.left=false;
+    if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')state.keys.right=false;
+  });
+  window.addEventListener('deviceorientation',readOrientation,true);
+  window.addEventListener('resize',resize);
+  window.addEventListener('orientationchange',()=>{state.tiltBaseline=null;setTimeout(resize,250);});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.running)pauseRun();});
+  $('game').addEventListener('contextmenu',e=>e.preventDefault());
+}
+
+function showEngineError(error, stage) {
+  const name = error?.name || 'Error';
+  const message = error?.message || String(error || '알 수 없는 오류');
+  const stack = error?.stack ? String(error.stack).split('\n').slice(0, 7).join('\n') : '';
+  const details = `[실패 단계] ${stage}\n[오류] ${name}: ${message}${stack ? `\n\n[호출 경로]\n${stack}` : ''}`;
+  console.error('[SNOWLINE] Engine error:', details, error);
+  $('loading').classList.remove('hidden');
+  $('loading').innerHTML = `
+    <div class="panel">
+      <div class="eyebrow">DIAGNOSTIC INFORMATION</div>
+      <h2 style="font-size:27px;margin:10px 0 12px">3D ENGINE ERROR</h2>
+      <p style="color:#bad0dc;font-size:13px;line-height:1.7;margin:0 0 12px">WebGL 테스트는 통과했지만 게임을 준비하는 중 오류가 발생했습니다. 아래 오류 내용을 복사해서 보내주면 정확히 수정할 수 있어요.</p>
+      <pre id="engineErrorDetails" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto;padding:12px;border-radius:12px;background:#020d17;color:#d6edf8;font:11px/1.55 ui-monospace,Menlo,monospace"></pre>
+      <button id="copyEngineError" class="button-primary" style="margin-top:12px">오류 내용 복사</button>
+      <button id="reloadEngine" class="button-secondary">페이지 새로고침</button>
+    </div>`;
+  $('engineErrorDetails').textContent = details;
+  $('copyEngineError').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(details);
+      $('copyEngineError').textContent = '복사 완료 ✓';
+    } catch (_) {
+      $('engineErrorDetails').focus?.();
+      $('copyEngineError').textContent = '오류 내용을 길게 눌러 복사해 주세요';
+    }
+  });
+  $('reloadEngine').addEventListener('click', () => location.reload());
+}
+
+async function boot() {
+  try {
+    currentInitStage = 'Three.js 라이브러리 불러오기';
+    THREE = await loadThreeModule();
+    currentInitStage = '화면 조작 및 메뉴 연결';
+    bindUI();
+    try {state.best=Number(localStorage.getItem('snowline-best')||0);}catch(_){}
+    currentInitStage = '3D 장면 초기화';
+    initThree();
+    bindPointerSteering();
+    currentInitStage = '설산 지형과 오브젝트 생성';
+    for(let i=1;i<=10;i++){
+      await new Promise(r=>setTimeout(r,20));
+      $('loadBar').style.width=(i*10)+'%';
+    }
+    ensureWorld();
+    currentInitStage = '첫 번째 3D 화면 렌더링';
+    updateCamera(.016);
+    renderer.render(scene,camera);
+    $('loading').classList.add('hidden');
+  } catch(err) {
+    showEngineError(err, currentInitStage);
+  }
+}
+
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('[SNOWLINE] Unhandled promise rejection:', event.reason);
+});
+boot();
+</script>
+</body>
+</html>
